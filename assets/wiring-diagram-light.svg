@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 410" width="840" height="410" role="img" aria-label="Arduino Uno or Nano wiring diagram for MFRC522 RFID reader, HC-SR04 ultrasonic sensor, and servo barrier">
+  <rect x="0.75" y="0.75" width="838.5" height="408.5" rx="8" fill="#f4f0e8" stroke="#d8d2c5" stroke-width="1.5" />
+  <rect x="28" y="0" width="64" height="2.5" fill="#8a5a2e" />
+
+  <!-- Header -->
+  <text x="28" y="34" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="1.4" fill="#8a5a2e">HARDWARE WIRING SCHEMATIC · ARDUINO UNO / NANO</text>
+  <text x="28" y="58" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#1c1915">RFID Toll Gate Pinout &amp; Power Map</text>
+
+  <!-- Legend -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10" fill="#5b554c">
+    <line x1="538" y1="50" x2="558" y2="50" stroke="#c03945" stroke-width="2" />
+    <text x="564" y="53">VCC</text>
+    <line x1="598" y1="50" x2="618" y2="50" stroke="#6c665c" stroke-width="2" />
+    <text x="624" y="53">GND</text>
+    <line x1="658" y1="50" x2="678" y2="50" stroke="#256d9c" stroke-width="2" />
+    <text x="684" y="53">SPI / Data</text>
+    <line x1="752" y1="50" x2="772" y2="50" stroke="#8a5a2e" stroke-width="2" />
+    <text x="778" y="53">Control</text>
+  </g>
+
+  <!-- Traces: Left (MFRC522 -> Arduino) -->
+  <path d="M214 148 H318" fill="none" stroke="#8a5a2e" stroke-width="2" />
+  <path d="M214 174 H318" fill="none" stroke="#256d9c" stroke-width="2" />
+  <path d="M214 200 H318" fill="none" stroke="#256d9c" stroke-width="2" />
+  <path d="M214 226 H318" fill="none" stroke="#256d9c" stroke-width="2" />
+  <path d="M214 252 H318" fill="none" stroke="#8a5a2e" stroke-width="2" />
+  <path d="M214 278 H318" fill="none" stroke="#6c665c" stroke-width="2" />
+  <path d="M214 304 H318" fill="none" stroke="#c03945" stroke-width="2" />
+
+  <!-- Traces: Right Top (Arduino -> HC-SR04) -->
+  <path d="M522 148 H624" fill="none" stroke="#8a5a2e" stroke-width="2" />
+  <path d="M522 174 H624" fill="none" stroke="#256d9c" stroke-width="2" />
+  <path d="M522 200 H576 V122 H624" fill="none" stroke="#c03945" stroke-width="2" />
+  <path d="M522 226 H594 V200 H624" fill="none" stroke="#6c665c" stroke-width="2" />
+
+  <!-- Traces: Right Bottom (Arduino -> Servo) -->
+  <path d="M522 278 H624" fill="none" stroke="#8a5a2e" stroke-width="2" />
+  <path d="M576 200 V304 H624" fill="none" stroke="#c03945" stroke-width="2" />
+  <circle cx="576" cy="200" r="3" fill="#c03945" />
+  <path d="M594 226 V330 H624" fill="none" stroke="#6c665c" stroke-width="2" />
+  <circle cx="594" cy="226" r="3" fill="#6c665c" />
+
+  <!-- Left Module: MFRC522 RFID -->
+  <rect x="28" y="88" width="186" height="248" rx="8" fill="#ece6da" stroke="#ccc5b5" stroke-width="1.5" />
+  <rect x="28" y="88" width="186" height="4" rx="2" fill="#256d9c" />
+  <text x="44" y="114" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="700" fill="#1c1915">MFRC522</text>
+  <rect x="132" y="100" width="68" height="19" rx="9" fill="#f7e1e3" stroke="#c03945" stroke-width="1" />
+  <text x="166" y="113" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9" font-weight="700" fill="#9c2430">3.3V ONLY</text>
+  <text x="44" y="130" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" fill="#676056">13.56 MHz RFID Reader (SPI)</text>
+
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1c1915" text-anchor="end">
+    <text x="198" y="152">SDA (SS)</text><circle cx="214" cy="148" r="3.5" fill="#8a5a2e" />
+    <text x="198" y="178">SCK</text><circle cx="214" cy="174" r="3.5" fill="#256d9c" />
+    <text x="198" y="204">MOSI</text><circle cx="214" cy="200" r="3.5" fill="#256d9c" />
+    <text x="198" y="230">MISO</text><circle cx="214" cy="226" r="3.5" fill="#256d9c" />
+    <text x="198" y="256">RST</text><circle cx="214" cy="252" r="3.5" fill="#8a5a2e" />
+    <text x="198" y="282">GND</text><circle cx="214" cy="278" r="3.5" fill="#6c665c" />
+    <text x="198" y="308" fill="#9c2430">3.3V</text><circle cx="214" cy="304" r="3.5" fill="#c03945" />
+  </g>
+  <g fill="none" stroke="#256d9c" stroke-opacity="0.32" stroke-width="1.2">
+    <rect x="44" y="152" width="54" height="68" rx="4" />
+    <rect x="52" y="160" width="38" height="52" rx="3" />
+    <rect x="60" y="168" width="22" height="36" rx="2" />
+  </g>
+
+  <!-- Center Board: Arduino Uno / Nano -->
+  <rect x="318" y="88" width="204" height="248" rx="8" fill="#ebe4d6" stroke="#8a5a2e" stroke-width="1.5" />
+  <rect x="394" y="82" width="52" height="12" rx="2" fill="#d8d0c0" stroke="#9e9584" stroke-width="1" />
+  <text x="420" y="114" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#1c1915">Arduino Uno / Nano</text>
+  <text x="420" y="129" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" fill="#8a5a2e">ATmega328P · 5V Logic</text>
+
+  <!-- Arduino Left Pins -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1c1915">
+    <circle cx="318" cy="148" r="3.5" fill="#8a5a2e" /><text x="330" y="152">D10 (SS)</text>
+    <circle cx="318" cy="174" r="3.5" fill="#256d9c" /><text x="330" y="178">D13 (SCK)</text>
+    <circle cx="318" cy="200" r="3.5" fill="#256d9c" /><text x="330" y="204">D11 (MOSI)</text>
+    <circle cx="318" cy="226" r="3.5" fill="#256d9c" /><text x="330" y="230">D12 (MISO)</text>
+    <circle cx="318" cy="252" r="3.5" fill="#8a5a2e" /><text x="330" y="256">D9 (RST)</text>
+    <circle cx="318" cy="278" r="3.5" fill="#6c665c" /><text x="330" y="282">GND</text>
+    <circle cx="318" cy="304" r="3.5" fill="#c03945" /><text x="330" y="308" fill="#9c2430">3.3V</text>
+  </g>
+
+  <!-- Arduino Right Pins -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1c1915" text-anchor="end">
+    <text x="510" y="152">D6 (TRIG)</text><circle cx="522" cy="148" r="3.5" fill="#8a5a2e" />
+    <text x="510" y="178">D7 (ECHO)</text><circle cx="522" cy="174" r="3.5" fill="#256d9c" />
+    <text x="510" y="204" fill="#9c2430">5V</text><circle cx="522" cy="200" r="3.5" fill="#c03945" />
+    <text x="510" y="230">GND</text><circle cx="522" cy="226" r="3.5" fill="#6c665c" />
+    <text x="510" y="282">A5 (SIG)</text><circle cx="522" cy="278" r="3.5" fill="#8a5a2e" />
+  </g>
+
+  <!-- Top-Right Module: HC-SR04 Ultrasonic -->
+  <rect x="624" y="88" width="188" height="128" rx="8" fill="#ece6da" stroke="#ccc5b5" stroke-width="1.5" />
+  <rect x="624" y="88" width="188" height="4" rx="2" fill="#8a5a2e" />
+  <text x="640" y="110" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1c1915">HC-SR04 Ultrasonic</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1c1915">
+    <circle cx="624" cy="122" r="3.5" fill="#c03945" /><text x="638" y="126" fill="#9c2430">VCC (5V)</text>
+    <circle cx="624" cy="148" r="3.5" fill="#8a5a2e" /><text x="638" y="152">TRIG</text>
+    <circle cx="624" cy="174" r="3.5" fill="#256d9c" /><text x="638" y="178">ECHO</text>
+    <circle cx="624" cy="200" r="3.5" fill="#6c665c" /><text x="638" y="204">GND</text>
+  </g>
+  <g fill="#f4f0e8" stroke="#9e9584" stroke-width="1.5">
+    <circle cx="774" cy="142" r="14" />
+    <circle cx="774" cy="182" r="14" />
+  </g>
+  <g fill="none" stroke="#8a5a2e" stroke-opacity="0.55" stroke-width="1">
+    <circle cx="774" cy="142" r="7" />
+    <circle cx="774" cy="182" r="7" />
+  </g>
+
+  <!-- Bottom-Right Module: Servo Actuator -->
+  <rect x="624" y="238" width="188" height="106" rx="8" fill="#ece6da" stroke="#ccc5b5" stroke-width="1.5" />
+  <rect x="624" y="238" width="188" height="4" rx="2" fill="#2c7a56" />
+  <text x="640" y="261" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1c1915">SG90 / Micro Servo</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" fill="#1c1915">
+    <circle cx="624" cy="278" r="3.5" fill="#8a5a2e" /><text x="638" y="282">SIG (PWM)</text>
+    <circle cx="624" cy="304" r="3.5" fill="#c03945" /><text x="638" y="308" fill="#9c2430">VCC (5V)</text>
+    <circle cx="624" cy="330" r="3.5" fill="#6c665c" /><text x="638" y="334">GND</text>
+  </g>
+  <text x="798" y="294" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" fill="#2c7a56">15° Closed</text>
+  <text x="798" y="310" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="9.5" fill="#8a5a2e">85° Open</text>
+
+  <!-- Footer Notes Bar -->
+  <rect x="28" y="356" width="784" height="36" rx="6" fill="#ece6da" stroke="#d8d2c5" stroke-width="1" />
+  <text x="44" y="378" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.2" fill="#524d45">
+    <tspan fill="#9c2430" font-weight="700">NOTE:</tspan> Power MFRC522 strictly at 3.3V (5V can damage the IC).
+    <tspan dx="16" fill="#8a5a2e" font-weight="700">EXPANSION:</tspan> A5 doubles as hardware I2C SCL on Uno/Nano.
+  </text>
+</svg>
