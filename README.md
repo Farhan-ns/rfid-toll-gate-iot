@@ -8,6 +8,32 @@ This offline Arduino controller reads **13.56 MHz RFID tags (MFRC522)** against 
 
 ---
 
+## Digital 3D Prototype Reconstruction
+
+> **Note:** Since the original coursework build wasn't photographed, this stylized studio miniature is a parametric **digital 3D reconstruction** built with [Sculta](https://github.com/wrong-nebula/sculta) (`v0.5.1`) matching the tabletop cardboard prototype — booth, separator island, HC-SR04, and SG90 on the **left side of approach**, with **both the MFRC522 and Arduino Uno mounted vertically inside the cardboard booth** (reader behind the exterior tap zone, mini breadboard on the booth floor, jumper wires exiting through a lower side notch) and a toy car passing through the lane.
+
+| `IDLE` — Card Tap (Closed Barrier) | `VEHICLE_PASSING` — Sensor Clear (Open Barrier) |
+| :---: | :---: |
+| <img src="./assets/prototype-closed.png" alt="3D reconstruction of the RFID toll gate prototype in IDLE state with barrier closed and RFID card tapping the exterior tap zone in front of the internal MFRC522 reader" width="420"> | <img src="./assets/prototype-open.png" alt="3D reconstruction of the RFID toll gate prototype in VEHICLE_PASSING state with barrier raised and toy car passing HC-SR04 sensor" width="420"> |
+| Servo at `CLOSED_GATE_ANGLE = 15°` (level arm across lane), RFID card tapped against exterior booth wall. | Servo at `OPENED_GATE_ANGLE = 85°` (`+70°` sweep), vehicle passing in front of HC-SR04. |
+
+<details>
+<summary><strong>Interior cutaway &amp; 4-view orthographic sheet</strong> (shows internal MFRC522 &amp; Arduino Uno mounting)</summary>
+
+<p align="center">
+  <img src="./assets/prototype-cutaway-back.png" alt="Rear cutaway view showing the blue MFRC522 PCB glued vertically inside the booth front wall and the Arduino Uno mounted vertically on the inner right wall, with jumper wires exiting through the side notch to the SG90 and HC-SR04" width="520">
+</p>
+<p align="center">
+  <img src="./assets/prototype-cutaway-quad.png" alt="4-view orthographic and isometric sheet (front, right, top, ISO) of the RFID toll gate prototype" width="680">
+</p>
+
+</details>
+
+- **Interactive 3D exports:** [`assets/prototype-closed.glb`](./assets/prototype-closed.glb) (~533 KB) · [`assets/prototype-open.glb`](./assets/prototype-open.glb) (~523 KB)
+- **Source & rebuild:** [`scene/toll_gate.sculta`](./scene/toll_gate.sculta) · `./scene/build.ps1` (`sculta eval --strict --critique --profile visual --scene`)
+
+---
+
 ## Hardware Wiring Schematic
 
 <picture>
@@ -103,8 +129,8 @@ stateDiagram-v2
 
 ## Planned Additions
 
-- 3D mechanical model / render of the physical toll gate enclosure (original prototype photo wasn't captured during coursework).
 - Optional I2C LCD status readout and buzzer feedback (moving `SERVO_SIG_PIN` off `A5`).
+- Interactive browser 3D viewer embed for the portfolio case study using the exported `.glb` models.
 
 ---
 

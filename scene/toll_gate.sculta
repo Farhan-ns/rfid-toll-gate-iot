@@ -1,0 +1,541 @@
+units("mm")
+
+# Parametric state (overridden by scene/build.ps1 for closed / open renders)
+# Visual arm angle uses a 70 deg sweep matching config.h (15 deg -> 85 deg servo horn)
+gate_angle = 2.0
+car_x = -86.0
+show_card = 1
+
+# Shared layout constants (car travels +X; LEFT side of approach is +Y)
+road_top = 9.5
+island_top = 20.0
+lane_y = -34.0
+base_w = 320.0
+base_d = 188.0
+booth_x0 = -64.0
+booth_x1 = 8.0
+booth_y0 = 26.0
+booth_y1 = 86.0
+booth_h = 84.0
+pivot_x = 24.0
+pivot_y = 20.0
+pivot_z = 37.0
+arm_len = 100.0
+
+# ---------------------------------------------------------------------------
+# 1. Cardboard diorama base & asphalt roadway
+# ---------------------------------------------------------------------------
+base_board = box(base_w, base_d, 8.0, z0=0.0)
+  | bevel(vertical, 2.0, segs=3)
+  | group("base")
+  | mat("kraft_base", color=(0.67, 0.52, 0.36), metallic=0.0, roughness=0.88)
+
+# Dark asphalt lane on the right side (-Y .. +16)
+road_surface = box(base_w - 6.0, 102.0, 1.5, at=(0.0, -35.0, 8.0), z0=8.0)
+  | group("base/road")
+  | mat("asphalt", color=(0.14, 0.15, 0.17), metallic=0.0, roughness=0.92)
+
+# Subtle corrugated cardboard outer rim strips along the asphalt edge
+road_curb_r = box(base_w - 6.0, 4.0, 3.0, at=(0.0, -88.0, 8.0), z0=8.0)
+  | group("base/curb")
+  | mat("kraft_edge", color=(0.56, 0.42, 0.28), metallic=0.0, roughness=0.90)
+
+# Painted white lane edge markings & stop bar
+line_r = box(base_w - 18.0, 2.6, 0.35, at=(0.0, -79.0, road_top), z0=road_top)
+  | group("base/markings")
+  | mat("road_white", color=(0.90, 0.90, 0.88), metallic=0.0, roughness=0.72)
+
+line_l = box(base_w - 18.0, 2.6, 0.35, at=(0.0, 11.0, road_top), z0=road_top)
+  | group("base/markings")
+  | mat("road_white", color=(0.90, 0.90, 0.88), metallic=0.0, roughness=0.72)
+
+stop_bar = box(4.5, 86.0, 0.35, at=(-34.0, -34.0, road_top), z0=road_top)
+  | group("base/markings")
+  | mat("road_white", color=(0.90, 0.90, 0.88), metallic=0.0, roughness=0.72)
+
+dash_marks = [box(18.0, 2.2, 0.35, at=(-6.0 + i * 38.0, lane_y, road_top), z0=road_top) for i in range(3)]
+  | group("base/markings")
+  | mat("road_yellow", color=(0.86, 0.69, 0.22), metallic=0.0, roughness=0.70)
+
+# Subtle arrow pointing travel direction (+X) past the passing zone
+_arrow_prof = [(0.0, -7.0), (14.0, 0.0), (0.0, 7.0), (0.0, 2.8), (-14.0, 2.8), (-14.0, -2.8), (0.0, -2.8)]
+lane_arrow = extrude2d(_arrow_prof, 0.0, 0.35)
+  | move(132.0, lane_y, road_top)
+  | group("base/markings")
+  | mat("road_white", color=(0.90, 0.90, 0.88), metallic=0.0, roughness=0.72)
+
+# ---------------------------------------------------------------------------
+# 2. Raised separator island (LEFT side of approach, +Y)
+# ---------------------------------------------------------------------------
+_island_plan = fillet2d([
+  (-104.0, 16.0, 14.0),
+  (108.0, 16.0, 10.0),
+  (108.0, 88.0, 10.0),
+  (-104.0, 88.0, 14.0),
+], segs=8)
+separator_island = extrude2d(_island_plan, 8.0, island_top)
+  | group("separator")
+  | mat("kraft_island", color=(0.72, 0.57, 0.40), metallic=0.0, roughness=0.86)
+
+# Inner painted concrete-grey curb stripe on the separator face
+_curb_trim = fillet2d([
+  (-100.0, 17.5, 11.0),
+  (104.0, 17.5, 8.0),
+  (104.0, 22.0, 2.0),
+  (-100.0, 22.0, 2.0),
+], segs=6)
+separator_curb = extrude2d(_curb_trim, island_top - 0.5, island_top + 0.6)
+  | group("separator/trim")
+  | mat("curb_grey", color=(0.56, 0.57, 0.58), metallic=0.0, roughness=0.82)
+
+# Black & yellow hazard bumper stripes on the -X nose of the separator
+hazard_base = box(10.0, 34.0, 14.0, at=(-98.0, 36.0, 8.5), z0=8.5)
+  | bevel(vertical, 2.0, segs=3)
+  | group("separator/hazard")
+  | mat("hazard_yellow", color=(0.92, 0.72, 0.14), metallic=0.0, roughness=0.48)
+
+hazard_stripes = [box(10.8, 4.2, 14.6, at=(-98.0, 25.0 + i * 11.0, 8.2), z0=8.2) for i in range(3)]
+  | group("separator/hazard")
+  | mat("hazard_black", color=(0.11, 0.11, 0.12), metallic=0.0, roughness=0.65)
+
+# ---------------------------------------------------------------------------
+# 3. Cardboard toll booth (left island, open rear cutaway for visibility)
+# ---------------------------------------------------------------------------
+_bx = (booth_x0 + booth_x1) / 2.0
+_by = (booth_y0 + booth_y1) / 2.0
+_bw = booth_x1 - booth_x0
+_bd = booth_y1 - booth_y0
+_wt = 3.2
+
+# Front wall (-Y, lane-facing) with ticket window opening on rear (+X) half
+booth_front = box(_bw, _wt, booth_h, at=(_bx, booth_y0 + _wt / 2.0, island_top), z0=island_top)
+  | cut(box(26.0, _wt + 4.0, 26.0, at=(-10.0, booth_y0 + _wt / 2.0, island_top + 48.0), z0=island_top + 48.0))
+  | group("booth")
+  | mat("kraft_wall", color=(0.76, 0.61, 0.43), metallic=0.0, roughness=0.86)
+
+# Window frame ledge, thin white trim border & tinted acrylic pane
+window_sill = box(30.0, 6.5, 2.8, at=(-10.0, booth_y0 + 0.5, island_top + 45.2), z0=island_top + 45.2)
+  | bevel(all, 0.4, segs=1)
+  | group("booth/trim")
+  | mat("kraft_dark", color=(0.50, 0.37, 0.24), metallic=0.0, roughness=0.88)
+
+window_trim = box(28.0, 1.4, 28.0, at=(-10.0, booth_y0 + 0.2, island_top + 47.0), z0=island_top + 47.0)
+  | cut(box(24.0, 4.0, 24.0, at=(-10.0, booth_y0 + 0.2, island_top + 49.0), z0=island_top + 49.0))
+  | group("booth/trim")
+  | mat("horn_white", color=(0.94, 0.94, 0.92), metallic=0.0, roughness=0.52)
+
+booth_window_glass = box(25.2, 1.2, 25.2, at=(-10.0, booth_y0 + 2.2, island_top + 48.4), z0=island_top + 48.4)
+  | group("booth/glass")
+  | mat("tinted_acrylic", color=(0.45, 0.64, 0.78, 0.38), metallic=0.05, roughness=0.08, transmission=0.65, ior=1.49)
+
+# Approach-facing wall (-X) and exit-facing wall (+X)
+booth_left_end = box(_wt, _bd, booth_h, at=(booth_x0 + _wt / 2.0, _by, island_top), z0=island_top)
+  | group("booth")
+  | mat("kraft_wall", color=(0.76, 0.61, 0.43), metallic=0.0, roughness=0.86)
+
+booth_right_end = box(_wt, _bd, booth_h, at=(booth_x1 - _wt / 2.0, _by, island_top), z0=island_top)
+  | cut(box(_wt + 4.0, 12.0, 10.0, at=(booth_x1 - _wt / 2.0, 38.0, island_top + 2.0), z0=island_top + 2.0))
+  | group("booth")
+  | mat("kraft_wall", color=(0.73, 0.58, 0.40), metallic=0.0, roughness=0.86)
+
+# Low cutaway back wall (+Y) so internal MFRC522, Arduino Uno & breadboard stay visible from rear
+booth_back = box(_bw, _wt, 12.0, at=(_bx, booth_y1 - _wt / 2.0, island_top), z0=island_top)
+  | group("booth")
+  | mat("kraft_dark", color=(0.56, 0.42, 0.28), metallic=0.0, roughness=0.88)
+
+# Interior floor pad (desk removed to fit vertical Arduino Uno & floor breadboard cleanly)
+booth_floor = box(_bw - 4.0, _bd - 4.0, 2.0, at=(_bx, _by, island_top), z0=island_top)
+  | group("booth/interior")
+  | mat("kraft_edge", color=(0.56, 0.42, 0.28), metallic=0.0, roughness=0.90)
+
+# Compact overhanging cardboard canopy roof (stays cleanly inside base_board Y bounds)
+booth_roof = box(_bw + 16.0, _bd + 10.0, 4.5, at=(_bx, _by - 2.0, island_top + booth_h), z0=island_top + booth_h)
+  | bevel(top_rim, 0.8, segs=2)
+  | group("booth/roof")
+  | mat("kraft_roof", color=(0.64, 0.48, 0.32), metallic=0.0, roughness=0.88)
+
+# Subtle dark fascia band + raised accent lettering bar on booth roof
+booth_fascia = box(_bw + 17.2, _bd + 11.2, 5.8, at=(_bx, _by - 2.0, island_top + booth_h + 4.2), z0=island_top + booth_h + 4.2)
+  | bevel(vertical, 1.0, segs=2)
+  | group("booth/roof")
+  | mat("toll_navy", color=(0.14, 0.25, 0.42), metallic=0.1, roughness=0.58)
+
+booth_roof_stripe = box(_bw + 17.8, 0.8, 1.4, at=(_bx, _by - 2.0 - (_bd + 11.2) / 2.0, island_top + booth_h + 6.4))
+  | group("booth/roof")
+  | mat("barrier_white", color=(0.95, 0.95, 0.93), metallic=0.05, roughness=0.40)
+
+# ---------------------------------------------------------------------------
+# 4. MFRC522 RFID Reader (glued VERTICALLY INSIDE the lane-facing booth wall)
+#    plus an exterior contactless tap-zone marker on the outside cardboard face
+# ---------------------------------------------------------------------------
+_rfid_x = -43.0
+_rfid_y = booth_y0 + _wt + 1.2
+_rfid_z = island_top + 44.0
+
+# Exterior tap-target plaque on outside (-Y) face of booth_front
+tap_plaque = box(32.0, 0.6, 36.0, at=(_rfid_x, booth_y0 - 0.3, _rfid_z + 4.0))
+  | bevel(vertical, 0.4, segs=1)
+  | group("booth/tap_zone")
+  | mat("card_white", color=(0.94, 0.94, 0.92), metallic=0.0, roughness=0.45)
+
+tap_border = box(28.0, 0.45, 32.0, at=(_rfid_x, booth_y0 - 0.65, _rfid_z + 4.0))
+  | cut(box(24.8, 2.0, 28.8, at=(_rfid_x, booth_y0 - 0.65, _rfid_z + 4.0)))
+  | group("booth/tap_zone")
+  | mat("toll_navy", color=(0.14, 0.25, 0.42), metallic=0.1, roughness=0.48)
+
+tap_wave_1 = arc_tube(center=(_rfid_x - 3.0, booth_y0 - 0.72, _rfid_z + 4.0), rx=3.6, rz=3.6, start=-42, end=42, r=0.75)
+  | group("booth/tap_zone")
+  | mat("toll_navy", color=(0.14, 0.25, 0.42), metallic=0.1, roughness=0.45)
+
+tap_wave_2 = arc_tube(center=(_rfid_x - 3.0, booth_y0 - 0.72, _rfid_z + 4.0), rx=7.0, rz=7.0, start=-42, end=42, r=0.75)
+  | group("booth/tap_zone")
+  | mat("pcb_blue", color=(0.07, 0.30, 0.68), metallic=0.15, roughness=0.38)
+
+tap_wave_3 = arc_tube(center=(_rfid_x - 3.0, booth_y0 - 0.72, _rfid_z + 4.0), rx=10.4, rz=10.4, start=-42, end=42, r=0.75)
+  | group("booth/tap_zone")
+  | mat("toll_navy", color=(0.14, 0.25, 0.42), metallic=0.1, roughness=0.45)
+
+# Internal MFRC522 PCB (components face +Y toward the open cutaway rear)
+rfid_pcb = box(32.0, 2.0, 48.0, at=(_rfid_x, _rfid_y, _rfid_z))
+  | bevel(vertical, 0.6, segs=2)
+  | group("electronics/mfrc522")
+  | mat("pcb_blue", color=(0.07, 0.30, 0.68), metallic=0.15, roughness=0.36)
+
+# Interior-facing white silkscreen / copper antenna coil traces
+rfid_coil_outer = box(25.0, 0.5, 25.0, at=(_rfid_x, _rfid_y + 1.15, _rfid_z + 7.5))
+  | cut(box(20.0, 2.0, 20.0, at=(_rfid_x, _rfid_y + 1.15, _rfid_z + 7.5)))
+  | group("electronics/mfrc522")
+  | mat("pcb_silk", color=(0.90, 0.92, 0.94), metallic=0.0, roughness=0.50)
+
+rfid_coil_inner = box(16.0, 0.5, 16.0, at=(_rfid_x, _rfid_y + 1.15, _rfid_z + 7.5))
+  | cut(box(12.0, 2.0, 12.0, at=(_rfid_x, _rfid_y + 1.15, _rfid_z + 7.5)))
+  | group("electronics/mfrc522")
+  | mat("pcb_silk", color=(0.90, 0.92, 0.94), metallic=0.0, roughness=0.50)
+
+# MFRC522 black QFN chip, silver crystal, LED, and bottom header bar (+Y inside booth)
+rfid_ic = box(8.0, 1.3, 8.0, at=(_rfid_x, _rfid_y + 1.3, _rfid_z - 10.5))
+  | group("electronics/mfrc522")
+  | mat("ic_black", color=(0.08, 0.08, 0.09), metallic=0.1, roughness=0.50)
+
+rfid_crystal = box(5.2, 2.0, 9.0, at=(_rfid_x - 8.5, _rfid_y + 1.5, _rfid_z - 10.0))
+  | bevel(all, 0.4, segs=1)
+  | group("electronics/mfrc522")
+  | mat("metal_silver", color=(0.78, 0.80, 0.83), metallic=0.92, roughness=0.22)
+
+rfid_led = sphere(1.1, segs=12, rings=8, at=(_rfid_x + 9.0, _rfid_y + 1.3, _rfid_z - 10.5))
+  | group("electronics/mfrc522")
+  | mat("led_red", color=(0.95, 0.16, 0.16), emissive=(0.95, 0.18, 0.15), metallic=0.0, roughness=0.25)
+
+rfid_header = box(20.0, 4.2, 3.0, at=(_rfid_x, _rfid_y + 2.0, _rfid_z - 21.0))
+  | group("electronics/mfrc522")
+  | mat("header_black", color=(0.09, 0.09, 0.10), metallic=0.05, roughness=0.60)
+
+# Small hot-glue dabs anchoring PCB corners to the inner cardboard wall
+_glue_pts = [(-14.0, 21.0), (14.0, 21.0), (-14.0, -21.0), (14.0, -21.0)]
+rfid_glue = [sphere(1.6, segs=10, rings=6, at=(_rfid_x + gx, booth_y0 + _wt + 0.1, _rfid_z + gz)) for (gx, gz) in _glue_pts]
+  | group("electronics/mfrc522")
+  | mat("hot_glue", color=(0.86, 0.86, 0.82, 0.65), metallic=0.0, roughness=0.32, transmission=0.35)
+
+# CARD_START (stripped by scene/build.ps1 when show_card == 0 so open state has zero hidden geometry)
+def place_card(m) = m | rot(0, -10, 0) | move(_rfid_x + 4.0, booth_y0 - 8.2, _rfid_z + 2.5)
+
+rfid_card = box(22.0, 1.1, 33.0)
+  | bevel(vertical, 1.2, segs=2)
+  | place_card()
+  | group("rfid_card")
+  | mat("card_white", color=(0.95, 0.96, 0.98), metallic=0.0, roughness=0.30)
+
+rfid_card_stripe = box(22.0, 0.45, 5.5, at=(0.0, -0.72, -9.0))
+  | place_card()
+  | group("rfid_card")
+  | mat("toll_navy", color=(0.14, 0.25, 0.42), metallic=0.1, roughness=0.45)
+
+rfid_card_chip = box(5.0, 0.45, 4.2, at=(-5.5, -0.72, 1.5))
+  | place_card()
+  | group("rfid_card")
+  | mat("chip_gold", color=(0.88, 0.72, 0.26), metallic=0.88, roughness=0.28)
+# CARD_END
+
+# ---------------------------------------------------------------------------
+# 5. Cardboard servo mount pedestal, SG90 Servo & Striped Barrier Boom
+# ---------------------------------------------------------------------------
+servo_post = box(16.0, 14.0, 16.0, at=(pivot_x, 26.5, island_top), z0=island_top)
+  | bevel(vertical, 1.0, segs=2)
+  | group("electronics/servo")
+  | mat("kraft_wall", color=(0.74, 0.59, 0.41), metallic=0.0, roughness=0.86)
+
+# Translucent blue SG90 micro servo body seated on pedestal
+sg90_body = box(22.8, 12.6, 22.0, at=(pivot_x, 26.5, pivot_z - 6.0))
+  | bevel(all, 0.6, segs=1)
+  | group("electronics/servo")
+  | mat("sg90_blue", color=(0.14, 0.42, 0.84, 0.82), metallic=0.05, roughness=0.22, transmission=0.32, ior=1.49)
+
+sg90_ears = box(32.0, 12.6, 2.5, at=(pivot_x, 26.5, pivot_z - 1.0))
+  | group("electronics/servo")
+  | mat("sg90_blue", color=(0.14, 0.42, 0.84, 0.82), metallic=0.05, roughness=0.22, transmission=0.32, ior=1.49)
+
+sg90_boss = cyl(5.6, 5.0, segs=24, axis="y", at=(pivot_x, 19.6, pivot_z))
+  | group("electronics/servo")
+  | mat("sg90_blue", color=(0.14, 0.42, 0.84, 0.82), metallic=0.05, roughness=0.22, transmission=0.32, ior=1.49)
+
+# White servo horn rotating with gate_angle around X-axis
+def pivot_boom(m) = m | rot(-gate_angle, 0, 0) | move(pivot_x, pivot_y - 2.6, pivot_z)
+
+servo_horn = cyl(4.6, 3.0, segs=20, axis="y")
+  | add(box(5.0, 2.8, 16.0, at=(0.0, 0.0, 0.0)))
+  | pivot_boom()
+  | group("barrier")
+  | mat("horn_white", color=(0.94, 0.94, 0.92), metallic=0.0, roughness=0.40)
+
+# Alternating red & white striped barrier boom (100 mm spanning across lane)
+_seg_len = arm_len / 5.0
+_arm_w = 2.6
+_arm_h = 6.2
+
+boom_red = [box(_arm_w, _seg_len + 0.1, _arm_h, at=(0.0, -(_seg_len * (i + 0.5)), 0.0)) for i in [0, 2, 4]]
+  | pivot_boom()
+  | group("barrier")
+  | mat("barrier_red", color=(0.86, 0.16, 0.15), metallic=0.05, roughness=0.34)
+
+boom_white = [box(_arm_w, _seg_len + 0.1, _arm_h, at=(0.0, -(_seg_len * (i + 0.5)), 0.0)) for i in [1, 3]]
+  | pivot_boom()
+  | group("barrier")
+  | mat("barrier_white", color=(0.95, 0.95, 0.93), metallic=0.05, roughness=0.36)
+
+# ---------------------------------------------------------------------------
+# 6. HC-SR04 Ultrasonic Sensor (left island, just past the barrier)
+# ---------------------------------------------------------------------------
+_us_x = 76.0
+_us_y = 22.0
+_us_z = 36.0
+
+# Cardboard sensor stand on the left island
+us_stand = box(26.0, 12.0, 18.0, at=(_us_x, _us_y + 4.5, island_top), z0=island_top)
+  | bevel(vertical, 1.0, segs=2)
+  | group("electronics/hcsr04")
+  | mat("kraft_wall", color=(0.74, 0.59, 0.41), metallic=0.0, roughness=0.86)
+
+us_pcb = box(45.0, 2.0, 20.0, at=(_us_x, _us_y - 1.5, _us_z))
+  | bevel(vertical, 0.6, segs=2)
+  | group("electronics/hcsr04")
+  | mat("pcb_blue", color=(0.07, 0.30, 0.68), metallic=0.15, roughness=0.36)
+
+# Twin silver ultrasonic transducer barrels facing -Y across the lane
+us_barrel_l = cyl(8.0, 12.0, segs=28, axis="y", at=(_us_x - 13.0, _us_y - 8.2, _us_z))
+  | cut(cyl(6.2, 4.0, segs=24, axis="y", at=(_us_x - 13.0, _us_y - 13.2, _us_z)))
+  | group("electronics/hcsr04")
+  | mat("metal_silver", color=(0.80, 0.82, 0.85), metallic=0.92, roughness=0.22)
+
+us_barrel_r = cyl(8.0, 12.0, segs=28, axis="y", at=(_us_x + 13.0, _us_y - 8.2, _us_z))
+  | cut(cyl(6.2, 4.0, segs=24, axis="y", at=(_us_x + 13.0, _us_y - 13.2, _us_z)))
+  | group("electronics/hcsr04")
+  | mat("metal_silver", color=(0.80, 0.82, 0.85), metallic=0.92, roughness=0.22)
+
+# Dark acoustic mesh faces recessed inside barrels
+us_mesh_l = cyl(6.1, 1.0, segs=20, axis="y", at=(_us_x - 13.0, _us_y - 11.4, _us_z))
+  | group("electronics/hcsr04")
+  | mat("mesh_dark", color=(0.14, 0.15, 0.17), metallic=0.45, roughness=0.72)
+
+us_mesh_r = cyl(6.1, 1.0, segs=20, axis="y", at=(_us_x + 13.0, _us_y - 11.4, _us_z))
+  | group("electronics/hcsr04")
+  | mat("mesh_dark", color=(0.14, 0.15, 0.17), metallic=0.45, roughness=0.72)
+
+us_crystal = box(9.5, 2.2, 4.0, at=(_us_x, _us_y - 3.2, _us_z + 5.8))
+  | bevel(all, 0.5, segs=1)
+  | group("electronics/hcsr04")
+  | mat("metal_silver", color=(0.80, 0.82, 0.85), metallic=0.92, roughness=0.22)
+
+# ---------------------------------------------------------------------------
+# 7. Arduino Uno (mounted VERTICALLY inside booth on right wall) + Mini Breadboard (on booth floor)
+# ---------------------------------------------------------------------------
+_ard_x = booth_x1 - _wt - 1.2
+_ard_y = 57.0
+_ard_z = 67.0
+
+arduino_pcb = box(2.0, 50.0, 68.0, at=(_ard_x, _ard_y, _ard_z))
+  | bevel(vertical, 0.6, segs=2)
+  | group("electronics/arduino")
+  | mat("arduino_teal", color=(0.04, 0.45, 0.48), metallic=0.12, roughness=0.38)
+
+arduino_usb = box(11.0, 12.0, 16.0, at=(_ard_x - 6.5, _ard_y + 11.0, _ard_z + 26.0))
+  | group("electronics/arduino")
+  | mat("metal_silver", color=(0.80, 0.82, 0.85), metallic=0.92, roughness=0.22)
+
+arduino_dc = box(10.5, 9.0, 14.0, at=(_ard_x - 6.2, _ard_y - 16.0, _ard_z + 26.5))
+  | group("electronics/arduino")
+  | mat("ic_black", color=(0.08, 0.08, 0.09), metallic=0.1, roughness=0.55)
+
+arduino_chip = box(3.6, 8.0, 35.0, at=(_ard_x - 2.8, _ard_y - 7.0, _ard_z - 2.0))
+  | group("electronics/arduino")
+  | mat("ic_black", color=(0.08, 0.08, 0.09), metallic=0.1, roughness=0.50)
+
+arduino_hdr_rear = box(8.2, 3.2, 46.0, at=(_ard_x - 5.0, _ard_y + 21.5, _ard_z - 2.0))
+  | group("electronics/arduino")
+  | mat("header_black", color=(0.09, 0.09, 0.10), metallic=0.05, roughness=0.60)
+
+arduino_hdr_front = box(8.2, 3.2, 40.0, at=(_ard_x - 5.0, _ard_y - 21.5, _ard_z - 4.0))
+  | group("electronics/arduino")
+  | mat("header_black", color=(0.09, 0.09, 0.10), metallic=0.05, roughness=0.60)
+
+arduino_led = sphere(1.4, segs=12, rings=8, at=(_ard_x - 1.8, _ard_y + 10.0, _ard_z - 24.0))
+  | group("electronics/arduino")
+  | mat("led_green", color=(0.16, 0.90, 0.34), emissive=(0.16, 0.92, 0.35), metallic=0.0, roughness=0.25)
+
+# Arduino reset tactile button near top-rear corner
+arduino_rst = cyl(2.2, 2.0, segs=16, axis="x", at=(_ard_x - 1.8, _ard_y + 19.0, _ard_z + 25.0))
+  | group("electronics/arduino")
+  | mat("barrier_red", color=(0.86, 0.16, 0.15), metallic=0.0, roughness=0.40)
+
+# Mini white breadboard seated flat on booth_floor inside the booth
+_bb_x = -20.0
+_bb_y = 60.0
+_bb_z0 = island_top + 2.0
+breadboard = box(32.0, 36.0, 8.5, at=(_bb_x, _bb_y, _bb_z0), z0=_bb_z0)
+  | bevel(top_rim, 0.8, segs=2)
+  | group("electronics/breadboard")
+  | mat("bb_white", color=(0.91, 0.90, 0.86), metallic=0.0, roughness=0.62)
+
+# Power rail accent stripes & perforated tie-strip slots on breadboard
+bb_rail_red = box(1.2, 30.0, 0.3, at=(_bb_x - 12.5, _bb_y, _bb_z0 + 8.55))
+  | group("electronics/breadboard")
+  | mat("wire_red", color=(0.82, 0.15, 0.14), metallic=0.0, roughness=0.55)
+
+bb_rail_blue = box(1.2, 30.0, 0.3, at=(_bb_x + 12.5, _bb_y, _bb_z0 + 8.55))
+  | group("electronics/breadboard")
+  | mat("wire_blue", color=(0.12, 0.40, 0.82), metallic=0.0, roughness=0.55)
+
+bb_slots = [box(1.1, 1.1, 0.25, at=(_bb_x + dx, _bb_y - 13.2 + r * 3.3, _bb_z0 + 8.55)) for dx in [-7.5, -4.2, 4.2, 7.5] for r in range(9)]
+  | group("electronics/breadboard")
+  | mat("ic_black", color=(0.16, 0.16, 0.18), metallic=0.0, roughness=0.80)
+
+# ---------------------------------------------------------------------------
+# 8. Curved Color-Coded Jumper Wires (bezier + tube)
+# ---------------------------------------------------------------------------
+def wire(pts, r=0.95) = tube(bezier(pts, segs=22), r=r)
+
+# Internal: Arduino (right wall) -> Breadboard (floor) power jumpers
+wire_5v_bb = wire([(_ard_x - 7.0, _ard_y + 20.0, 46.0), (-2.0, 74.0, 44.0), (-10.0, 72.0, 38.0), (_bb_x + 8.0, 70.0, _bb_z0 + 8.5)])
+  | group("wires")
+  | mat("wire_red", color=(0.82, 0.15, 0.14), metallic=0.0, roughness=0.45)
+
+wire_gnd_bb = wire([(_ard_x - 7.0, _ard_y + 20.0, 42.0), (-1.5, 68.0, 41.0), (-7.0, 66.0, 36.0), (_bb_x + 12.0, 62.0, _bb_z0 + 8.5)])
+  | group("wires")
+  | mat("wire_black", color=(0.12, 0.12, 0.14), metallic=0.0, roughness=0.50)
+
+# Internal: Breadboard -> MFRC522 (3.3V orange, SPI blue/green)
+wire_rfid_vcc = wire([(_bb_x - 8.0, 48.0, _bb_z0 + 8.5), (-29.0, 43.0, 36.0), (-33.0, 37.0, 37.0), (_rfid_x + 7.0, _rfid_y + 2.2, _rfid_z - 21.0)])
+  | group("wires")
+  | mat("wire_orange", color=(0.92, 0.44, 0.12), metallic=0.0, roughness=0.45)
+
+wire_rfid_spi = wire([(_bb_x - 4.0, 52.0, _bb_z0 + 8.5), (-30.0, 45.0, 39.0), (-38.0, 39.0, 39.0), (_rfid_x - 1.0, _rfid_y + 2.2, _rfid_z - 21.0)])
+  | group("wires")
+  | mat("wire_blue", color=(0.12, 0.40, 0.82), metallic=0.0, roughness=0.45)
+
+wire_rfid_miso = wire([(_bb_x, 56.0, _bb_z0 + 8.5), (-32.0, 47.0, 42.0), (-44.0, 40.0, 41.0), (_rfid_x - 7.0, _rfid_y + 2.2, _rfid_z - 21.0)])
+  | group("wires")
+  | mat("wire_green", color=(0.16, 0.66, 0.30), metallic=0.0, roughness=0.45)
+
+# Outgoing through booth_right_end notch -> SG90 Servo (signal orange)
+wire_servo = wire([(_ard_x - 7.0, 35.5, 48.0), (1.0, 34.5, 32.0), (10.0, 34.0, 26.0), (pivot_x + 3.0, 30.5, 31.0)])
+  | group("wires")
+  | mat("wire_orange", color=(0.92, 0.44, 0.12), metallic=0.0, roughness=0.45)
+
+# Outgoing through booth_right_end notch -> HC-SR04 (TRIG yellow, ECHO green)
+wire_trig = wire([(_ard_x - 7.0, 35.5, 53.0), (1.0, 37.5, 33.0), (11.5, 38.0, 27.5), (46.0, 39.0, 29.0), (_us_x + 4.0, _us_y + 1.0, 28.0)])
+  | group("wires")
+  | mat("wire_yellow", color=(0.92, 0.76, 0.16), metallic=0.0, roughness=0.45)
+
+wire_echo = wire([(_ard_x - 7.0, 35.5, 58.0), (1.0, 40.5, 34.0), (11.5, 41.5, 29.0), (46.0, 43.0, 31.0), (_us_x - 4.0, _us_y + 1.0, 28.0)])
+  | group("wires")
+  | mat("wire_green", color=(0.16, 0.66, 0.30), metallic=0.0, roughness=0.45)
+
+# ---------------------------------------------------------------------------
+# 9. Stylized miniature toy car (centered on lane_y, wheels resting on road_top)
+# ---------------------------------------------------------------------------
+_wheel_r = 7.2
+_wheel_z = road_top + _wheel_r
+_car_base_z = road_top + 4.8
+
+# Sculpted hatchback/sedan side silhouette with rounded corners & wheel wells
+_car_prof = fillet2d([
+  (-40.0, _car_base_z, 3.0),
+  (40.0, _car_base_z, 3.0),
+  (40.0, _car_base_z + 10.5, 4.0),
+  (20.0, _car_base_z + 13.5, 3.0),
+  (8.0, _car_base_z + 25.0, 5.0),
+  (-22.0, _car_base_z + 25.0, 5.5),
+  (-36.0, _car_base_z + 13.0, 4.0),
+  (-40.0, _car_base_z + 9.0, 3.0),
+], segs=6)
+  | cut2d(circle2d(_wheel_r + 1.4, at=(-23.0, _wheel_z), segs=24))
+  | cut2d(circle2d(_wheel_r + 1.4, at=(23.0, _wheel_z), segs=24))
+
+car_body = extrude2d(_car_prof, -18.0, 18.0, plane="xz")
+  | move(car_x, lane_y, 0.0)
+  | group("car")
+  | mat("car_crimson", color=(0.76, 0.16, 0.18), metallic=0.35, roughness=0.22)
+
+# Dark tinted side windows + separate front/rear windshields so roof stays painted crimson
+_side_win = fillet2d([
+  (-27.0, _car_base_z + 14.0, 1.5),
+  (-20.0, _car_base_z + 22.6, 2.0),
+  (5.5, _car_base_z + 22.6, 2.0),
+  (14.5, _car_base_z + 14.0, 1.5),
+], segs=4)
+car_glass = extrude2d(_side_win, -18.3, 18.3, plane="xz")
+  | cut(box(1.8, 38.0, 10.0, at=(-7.0, 0.0, _car_base_z + 18.5)))
+  | move(car_x, lane_y, 0.0)
+  | group("car/glass")
+  | mat("car_tint", color=(0.09, 0.13, 0.19), metallic=0.25, roughness=0.10)
+
+# Tinted front windshield & rear glass seated proud of the sloped cabin faces
+car_windshield = box(13.0, 31.6, 1.2)
+  | rot(0, 44, 0)
+  | move(car_x + 14.3, lane_y, _car_base_z + 19.6)
+  | group("car/glass")
+  | mat("car_tint", color=(0.09, 0.13, 0.19), metallic=0.25, roughness=0.10)
+
+car_rear_glass = box(13.0, 31.6, 1.2)
+  | rot(0, -40, 0)
+  | move(car_x - 29.2, lane_y, _car_base_z + 19.4)
+  | group("car/glass")
+  | mat("car_tint", color=(0.09, 0.13, 0.19), metallic=0.25, roughness=0.10)
+
+# Subtle dark front grille strip & tiny side mirrors
+car_grille = box(1.2, 22.0, 3.0, at=(car_x + 40.0, lane_y, _car_base_z + 3.2))
+  | group("car/trim")
+  | mat("ic_black", color=(0.10, 0.10, 0.11), metallic=0.15, roughness=0.60)
+
+car_mirrors = [box(3.2, 3.4, 2.2, at=(car_x + 11.5, lane_y + dy, _car_base_z + 14.5)) for dy in [-19.4, 19.4]]
+  | group("car/trim")
+  | mat("car_crimson", color=(0.76, 0.16, 0.18), metallic=0.35, roughness=0.22)
+
+# 4 rubber tires + silver wheel hubs
+_w_pts = [
+  (car_x - 23.0, lane_y - 16.5, _wheel_z),
+  (car_x + 23.0, lane_y - 16.5, _wheel_z),
+  (car_x - 23.0, lane_y + 16.5, _wheel_z),
+  (car_x + 23.0, lane_y + 16.5, _wheel_z),
+]
+car_tires = [cyl(_wheel_r, 6.2, segs=24, axis="y", at=p) for p in _w_pts]
+  | group("car/wheels")
+  | mat("tire_rubber", color=(0.09, 0.09, 0.10), metallic=0.0, roughness=0.88)
+
+_rim_pts = [
+  (car_x - 23.0, lane_y - 19.2, _wheel_z),
+  (car_x + 23.0, lane_y - 19.2, _wheel_z),
+  (car_x - 23.0, lane_y + 19.2, _wheel_z),
+  (car_x + 23.0, lane_y + 19.2, _wheel_z),
+]
+car_rims = [cyl(3.8, 1.4, segs=18, axis="y", at=p) for p in _rim_pts]
+  | group("car/wheels")
+  | mat("metal_silver", color=(0.82, 0.84, 0.86), metallic=0.92, roughness=0.20)
+
+# Headlights (+X front) and taillights (-X rear)
+car_headlights = [box(1.6, 6.4, 3.8, at=(car_x + 39.8, lane_y + dy, _car_base_z + 7.2)) for dy in [-11.5, 11.5]]
+  | group("car/lights")
+  | mat("headlight_glow", color=(0.98, 0.96, 0.84), emissive=(0.98, 0.95, 0.78), metallic=0.0, roughness=0.18)
+
+car_taillights = [box(1.6, 6.0, 3.4, at=(car_x - 39.8, lane_y + dy, _car_base_z + 7.8)) for dy in [-11.5, 11.5]]
+  | group("car/lights")
+  | mat("taillight_glow", color=(0.95, 0.14, 0.14), emissive=(0.95, 0.12, 0.12), metallic=0.0, roughness=0.22)
